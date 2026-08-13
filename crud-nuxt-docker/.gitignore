@@ -1,0 +1,7 @@
+# ไม่อัปโหลดไฟล์ค่าลับ (รหัสผ่านฐานข้อมูล) ขึ้น GitHub
+.env
+
+# ไฟล์ที่ npm/Nuxt สร้างขึ้นเอง ไม่ต้องเก็บ (ให้ Docker build ใหม่ทุกครั้งแทน)
+node_modules/
+web/.output/
+web/.nuxt/

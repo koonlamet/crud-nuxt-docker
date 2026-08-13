@@ -1,0 +1,69 @@
+# ===================================================================
+# docker-compose.yml = ไฟล์สั่งให้ Docker รัน "หลาย service พร้อมกัน"
+# สั่งรันทั้งหมดด้วยคำสั่งเดียว:  docker compose up -d
+# ===================================================================
+
+services:
+
+  # ---------- 1) ฐานข้อมูล MySQL ----------
+  db:
+    image: mysql:8               # ใช้ image สำเร็จรูปของ MySQL เวอร์ชัน 8
+    restart: unless-stopped      # ถ้า container ล้ม ให้เริ่มใหม่อัตโนมัติ
+    environment:                 # ค่าตั้งต้นของ MySQL (ดึงมาจากไฟล์ .env)
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3306:3306"               # เปิดพอร์ตให้เครื่องเราต่อเข้าไปดูได้ (ถ้าต้องการ)
+    volumes:
+      - db_data:/var/lib/mysql                       # เก็บข้อมูลไว้ถาวร (ปิดเปิดใหม่ข้อมูลไม่หาย)
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql  # รันไฟล์นี้อัตโนมัติครั้งแรก
+    healthcheck:                  # เช็คว่าฐานข้อมูล "พร้อมใช้งานจริง" หรือยัง
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------- 2) phpMyAdmin (ดู/แก้ฐานข้อมูลผ่านหน้าเว็บ) ----------
+  phpmyadmin:
+    image: phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db                # ชื่อ service ฐานข้อมูล (ใช้ชื่อ service แทน localhost ภายใน Docker)
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy   # รอให้ db พร้อมก่อน ค่อยเริ่ม phpmyadmin
+
+  # ---------- 3) API หลังบ้าน (Node.js + Express) ----------
+  api:
+    build: ./api                  # สร้าง image เองจากไฟล์ในโฟลเดอร์ api/
+    restart: unless-stopped
+    environment:                  # ค่าเชื่อมต่อฐานข้อมูล ส่งเป็นตัวแปรแวดล้อมให้ Node อ่าน
+      DB_HOST: db                 # ชื่อ service db (ภายใน Docker network เรียกกันด้วยชื่อ service)
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_NAME: ${MYSQL_DATABASE}
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---------- 4) เว็บหน้าบ้าน (Nuxt 3 + Vuetify) ----------
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      # ที่อยู่ API ที่ "เบราว์เซอร์ของผู้ใช้" จะเรียก (ต้องเป็น localhost เพราะเบราว์เซอร์อยู่นอก Docker)
+      NUXT_PUBLIC_API_BASE: http://localhost:3001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+# เก็บข้อมูล MySQL ไว้ถาวร แม้ปิด container แล้วเปิดใหม่
+volumes:
+  db_data:

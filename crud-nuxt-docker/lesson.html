@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คู่มืออ่านโค้ด: CRUD ด้วย Node.js + Nuxt + Vuetify + Docker</title>
+<style>
+  body{font-family:"Segoe UI","Tahoma",sans-serif;background:#eef1f5;color:#2c3e50;line-height:1.85;margin:0;padding:20px;}
+  .wrap{max-width:900px;margin:0 auto;}
+  .card{background:#fff;padding:24px 34px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:22px;}
+  h1{color:#2c3e50;border-bottom:4px solid #00897b;padding-bottom:12px;}
+  .stephead{background:#00897b;color:#fff;padding:14px 22px;border-radius:10px;margin:28px 0 0;font-size:1.2em;font-weight:bold;}
+  .stephead small{display:block;font-weight:normal;font-size:.72em;color:#b2dfdb;margin-top:3px;}
+  h3{color:#00695c;margin-top:22px;border-left:5px solid #00897b;padding-left:10px;}
+  code{background:#f0f3f6;padding:2px 6px;border-radius:4px;color:#c0392b;font-size:.95em;}
+  pre{background:#1e272e;color:#dfe6e9;padding:16px;border-radius:8px;overflow-x:auto;font-size:.88em;line-height:1.6;white-space:pre-wrap;}
+  pre .cm{color:#7f8c8d;} pre .kw{color:#ff9f43;} pre .st{color:#7bed9f;} pre .fn{color:#70a1ff;}
+  .why{background:#fff8e1;border-left:6px solid #f1c40f;padding:10px 16px;border-radius:8px;margin:12px 0;font-size:.96em;}
+  .compare{background:#eafaf1;border-left:6px solid #27ae60;padding:10px 16px;border-radius:8px;margin:12px 0;font-size:.96em;}
+  .danger{background:#fdecea;border-left:6px solid #e74c3c;padding:10px 16px;border-radius:8px;margin:12px 0;}
+  .try{background:#ede7f6;border-left:6px solid #7e57c2;padding:12px 18px;border-radius:8px;margin:14px 0;}
+  .try b{color:#5e35b1;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.95em;}
+  th,td{border:1px solid #ddd;padding:9px;text-align:left;}
+  th{background:#00897b;color:#fff;}
+  tr:nth-child(even){background:#f9f9f9;}
+  .flow{background:#2c3e50;color:#fff;padding:16px;border-radius:8px;text-align:center;font-size:1em;margin:14px 0;}
+  .flow b{color:#4dd0e1;}
+  .filepath{display:inline-block;background:#2c3e50;color:#4dd0e1;padding:3px 10px;border-radius:6px;font-family:monospace;font-size:.85em;}
+  .badge{display:inline-block;background:#00897b;color:#fff;border-radius:20px;padding:2px 10px;font-size:.8em;margin-left:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="card">
+<h1>📘 คู่มืออ่านโค้ด: CRUD เวอร์ชัน Node.js + Nuxt + Vuetify</h1>
+<p>นี่คือเว็บ "ระบบจัดการสินค้า" ตัวเดิมที่เคยทำด้วย PHP แต่เขียนขึ้นใหม่ด้วยเครื่องมือที่ใช้งานจริงในวงการปัจจุบัน
+เป้าหมายของคู่มือนี้ <b>ไม่ใช่ให้เติมโค้ดเอง</b> เหมือนตอนเรียน PHP แต่ให้ <b>"อ่านโค้ดที่มีอยู่แล้วให้เข้าใจ"</b> ว่าแต่ละไฟล์ทำหน้าที่อะไร
+เชื่อมกันยังไง และรันแล้วได้ผลลัพธ์อะไร</p>
+<div class="compare">✅ <b>ข่าวดี:</b> หลักการ CRUD เหมือนที่เรียนมาทุกอย่าง (รับค่า → คุยฐานข้อมูล → ส่งผลกลับ)
+เปลี่ยนแค่ "คำที่ใช้เรียก" — คู่มือนี้จะเทียบให้ดูทุกจุดว่า PHP เขียนแบบไหน โค้ดใหม่เขียนแบบไหน</div>
+</div>
+
+<!-- ภาพรวม -->
+<div class="stephead">ภาพรวม — ข้อมูลไหลยังไง</div>
+<div class="card">
+<p>ของเดิม (PHP) ทำทุกอย่างในไฟล์เดียว (รับฟอร์ม + คุย DB + สร้าง HTML) แต่ของใหม่ <b>แยกหน้าที่ออกเป็น 2 ฝั่ง</b>:</p>
+<div class="flow">
+  👤 ผู้ใช้ (เบราว์เซอร์) → <b>web</b> (Nuxt+Vuetify) → axios → <b>api</b> (Express) → mysql2 → <b>db</b> (MySQL)
+</div>
+<table>
+<tr><th>ฝั่ง</th><th>ทำหน้าที่</th><th>เทียบเท่า PHP เดิม</th></tr>
+<tr><td><b>web</b> (หน้าบ้าน)</td><td>วาดหน้าตา รับการคลิก/กรอกฟอร์มของผู้ใช้</td><td>ส่วน HTML ใน index.php / edit.php</td></tr>
+<tr><td><b>api</b> (หลังบ้าน)</td><td>รับคำขอ คุยกับฐานข้อมูล ตอบกลับเป็นข้อมูล</td><td>add.php / update.php / delete.php</td></tr>
+<tr><td><b>db</b></td><td>เก็บข้อมูลจริง</td><td>เหมือนเดิมทุกประการ (MySQL)</td></tr>
+</table>
+<div class="why">💡 <b>ทำไมต้องแยก:</b> ระบบใหญ่ขึ้นเรื่อย ๆ การแยกหน้าบ้าน/หลังบ้านทำให้แก้ไขส่วนหนึ่งได้โดยไม่กระทบอีกส่วน
+และ "api" ตัวเดียวสามารถให้เว็บ, แอปมือถือ, หรือระบบอื่นเรียกใช้ร่วมกันได้ (นี่คือเหตุผลที่เรียกว่า RESTful API)</div>
+</div>
+
+<!-- STEP 1: db/init.sql -->
+<div class="stephead">1) db/init.sql <small>โครงสร้างฐานข้อมูล</small></div>
+<div class="card">
+<p><span class="filepath">db/init.sql</span> ทำงานอัตโนมัติ "ครั้งแรก" ที่ container ฐานข้อมูลถูกสร้าง (ไม่ต้องรันเอง)</p>
+<pre><span class="kw">CREATE TABLE</span> product (
+  product_id   <span class="kw">INT AUTO_INCREMENT PRIMARY KEY</span>,
+  category_id  <span class="kw">INT NOT NULL</span>,
+  product_name <span class="kw">VARCHAR</span>(200) <span class="kw">NOT NULL</span>,
+  ...
+  <span class="kw">FOREIGN KEY</span> (category_id) <span class="kw">REFERENCES</span> product_category(category_id)
+);</pre>
+<div class="compare">✅ <b>เหมือนเดิม:</b> โครงสร้างตารางและ Foreign Key คือหลักการเดียวกับที่ออกแบบ ER มาตอนเรียน PHP เป๊ะ
+ต่างแค่ชื่อคอลัมน์เขียนแบบ <code>snake_case</code> ตัวเล็กหมด (ธรรมเนียมของ Node.js/JavaScript)
+แทนที่จะเป็น <code>Product_ID</code> แบบ PHP เดิม</div>
+</div>
+
+<!-- STEP 2: api/db.js -->
+<div class="stephead">2) api/db.js <small>เชื่อมต่อฐานข้อมูล</small></div>
+<div class="card">
+<pre><span class="kw">import</span> mysql <span class="kw">from</span> <span class="st">'mysql2/promise'</span>;
+
+<span class="kw">const</span> pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+});
+
+<span class="kw">export default</span> pool;</pre>
+<div class="compare">🔁 <b>เทียบ PHP:</b> ไฟล์นี้ทำหน้าที่เดียวกับ <code>db.php</code> เป๊ะ — เชื่อมต่อฐานข้อมูล 1 ครั้ง แล้วให้ไฟล์อื่นยืมไปใช้
+ต่างกันตรงที่ PHP ใช้ <code>new mysqli(...)</code> ส่วนนี้ใช้ <code>mysql.createPool(...)</code>
+(pool = เปิดหลายเส้นเชื่อมต่อพร้อมกันไว้ล่วงหน้า รองรับคนใช้งานพร้อมกันได้ดีกว่า)</div>
+<div class="why">💡 ค่าทั้ง 4 (<code>host, user, password, database</code>) ไม่ได้เขียนตรง ๆ ในไฟล์ แต่มาจาก
+<code>process.env</code> ซึ่งถูกส่งมาจาก <span class="filepath">docker-compose.yml</span> — ทำให้ไม่ต้องแก้โค้ดเวลาเปลี่ยนรหัสผ่าน</div>
+</div>
+
+<!-- STEP 3: api/server.js -->
+<div class="stephead">3) api/server.js <small>หัวใจของหลังบ้าน — RESTful API</small></div>
+<div class="card">
+<p>ไฟล์นี้รวม 6 เส้นทาง (route) ที่เทียบเท่า add.php + update.php + delete.php + index.php (ส่วน SELECT) ของเดิมทั้งหมด</p>
+
+<h3>อ่านข้อมูล (Read) — เทียบเท่า SELECT ใน index.php</h3>
+<pre><span class="fn">app.get</span>(<span class="st">'/api/products'</span>, <span class="kw">asyncHandler</span>(<span class="kw">async</span> (req, res) => {
+  <span class="kw">const</span> [rows] = <span class="kw">await</span> pool.query(<span class="st">'SELECT p.*, c.category_name FROM product p JOIN ...'</span>);
+  res.<span class="fn">json</span>(rows);  <span class="cm">// ส่งกลับเป็น JSON แทนการสร้าง HTML</span>
+}));</pre>
+<table>
+<tr><th>PHP เดิม</th><th>Node/Express ใหม่</th></tr>
+<tr><td><code>$_GET['id']</code></td><td><code>req.params.id</code> (ค่าจาก URL)</td></tr>
+<tr><td><code>$_POST['name']</code></td><td><code>req.body.name</code> (ค่าจากฟอร์ม/JSON)</td></tr>
+<tr><td><code>echo</code> (พิมพ์ HTML)</td><td><code>res.json(...)</code> (ส่งข้อมูลดิบ)</td></tr>
+<tr><td><code>header('location:...')</code></td><td>Nuxt ใช้ <code>router.push('/')</code> แทน (ฝั่งหน้าบ้าน)</td></tr>
+</table>
+
+<h3>เพิ่มข้อมูล (Create) — เทียบเท่า add.php</h3>
+<pre><span class="fn">app.post</span>(<span class="st">'/api/products'</span>, <span class="kw">asyncHandler</span>(<span class="kw">async</span> (req, res) => {
+  <span class="kw">const</span> { category_id, product_name, price } = req.body; <span class="cm">// เทียบเท่า $_POST</span>
+  <span class="kw">await</span> pool.query(<span class="st">'INSERT INTO product (...) VALUES (?, ?, ?)'</span>, [category_id, product_name, price]);
+  res.<span class="fn">status</span>(<span class="kw">201</span>).<span class="fn">json</span>({ ... });
+}));</pre>
+<div class="why">🔒 <b>ปลอดภัยกว่าเดิม:</b> สังเกตว่าใช้เครื่องหมาย <code>?</code> แทนค่าในคำสั่ง SQL แล้วส่งค่าจริงแยกมาต่างหาก
+(เรียกว่า <i>parameterized query</i>) ต่างจาก PHP เดิมที่แปะตัวแปรเข้าไปในข้อความ SQL ตรง ๆ ซึ่งเสี่ยงต่อการโดนแฮ็กแบบ SQL Injection</div>
+
+<h3>แก้ไข / ลบ — เทียบเท่า update.php / delete.php</h3>
+<pre><span class="fn">app.put</span>(<span class="st">'/api/products/:id'</span>, ...);   <span class="cm">// แก้ไข ต้องมี WHERE เสมอ เหมือนกฎเดิม</span>
+<span class="fn">app.delete</span>(<span class="st">'/api/products/:id'</span>, ...); <span class="cm">// ลบ ต้องมี WHERE เสมอ เหมือนกฎเดิม</span></pre>
+
+<h3>asyncHandler — ตัวช่วยที่ทำให้ระบบไม่ล่ม</h3>
+<div class="danger">⚠️ <b>บทเรียนสำคัญ:</b> ตอนพัฒนาเว็บนี้ พบว่าถ้า SQL ผิดพลาด (เช่น ใส่รหัสประเภทที่ไม่มีจริง) แล้วไม่ดักไว้
+Node.js จะ <b>ทั้ง process ล่มทันที</b> กระทบผู้ใช้ทุกคน (หนักกว่า PHP เดิมที่แค่หน้านั้นพัง) จึงต้องมีฟังก์ชัน
+<code>asyncHandler</code> ห่อทุก route เพื่อดักจับ error แล้วตอบเป็นข้อความแทน</div>
+<pre><span class="kw">function</span> <span class="fn">asyncHandler</span>(handler) {
+  <span class="kw">return async</span> (req, res) => {
+    <span class="kw">try</span> { <span class="kw">await</span> handler(req, res); }
+    <span class="kw">catch</span> (err) { res.<span class="fn">status</span>(<span class="kw">400</span>).<span class="fn">json</span>({ error: err.message }); }
+  };
+}</pre>
+<div class="compare">🔁 <b>เทียบ PHP:</b> เหมือนกับที่เคยเรียนไปว่า <code>if(!$conn->query($sql)) die($conn->error);</code>
+กันจอขาวหาสาเหตุไม่เจอ — หลักการเดียวกัน แค่ทำแบบครอบคลุมทุกเส้นทางในฟังก์ชันเดียว</div>
+</div>
+
+<!-- STEP 4: web/composables/useApi.ts -->
+<div class="stephead">4) web/composables/useApi.ts <small>ตัวกลางเรียก API</small></div>
+<div class="card">
+<pre><span class="kw">import</span> axios <span class="kw">from</span> <span class="st">'axios'</span>;
+
+<span class="kw">export function</span> <span class="fn">useApi</span>() {
+  <span class="kw">const</span> api = axios.<span class="fn">create</span>({ baseURL: <span class="st">'http://localhost:3001'</span> });
+  <span class="kw">return</span> {
+    getProducts: () => api.<span class="fn">get</span>(<span class="st">'/api/products'</span>),
+    addProduct: (data) => api.<span class="fn">post</span>(<span class="st">'/api/products'</span>, data),
+    updateProduct: (id, data) => api.<span class="fn">put</span>(<span class="fn">`/api/products/${id}`</span>, data),
+    deleteProduct: (id) => api.<span class="fn">delete</span>(<span class="fn">`/api/products/${id}`</span>),
+  };
+}</pre>
+<div class="why">💡 <b>ทำไมต้องมีไฟล์นี้:</b> รวมคำสั่งเรียก API ไว้ที่เดียว หน้าอื่น (index.vue, edit-[id].vue) เรียกใช้ผ่าน
+<code>useApi()</code> ได้เลย ไม่ต้องเขียน axios ซ้ำทุกหน้า เทียบได้กับการ <code>include 'db.php';</code> เดิม
+แต่ฝั่งนี้คือ "ยืมฟังก์ชันเรียก API" แทนที่จะยืม "ตัวเชื่อมฐานข้อมูล" โดยตรง (เว็บหน้าบ้านไม่คุยกับ DB ตรง ๆ อีกต่อไป)</div>
+</div>
+
+<!-- STEP 5: web/pages/index.vue -->
+<div class="stephead">5) web/pages/index.vue <small>หน้าหลัก: แสดงรายการ + ฟอร์มเพิ่ม</small></div>
+<div class="card">
+<h3>ส่วน &lt;script&gt; — ตรรกะการทำงาน</h3>
+<pre><span class="kw">const</span> products = <span class="fn">ref</span>([]);         <span class="cm">// ตัวแปรเก็บรายการสินค้า (เทียบเท่า $products ใน PHP)</span>
+<span class="kw">const</span> form = <span class="fn">ref</span>({ ... });         <span class="cm">// ตัวแปรเก็บค่าที่กำลังกรอกในฟอร์ม</span>
+
+<span class="kw">async function</span> <span class="fn">loadProducts</span>() {
+  <span class="kw">const</span> res = <span class="kw">await</span> api.<span class="fn">getProducts</span>();  <span class="cm">// ยิง GET ไปที่ API</span>
+  products.value = res.data;             <span class="cm">// เก็บผลลัพธ์ไว้แสดงผล</span>
+}
+
+<span class="fn">onMounted</span>(<span class="kw">async</span> () => { <span class="kw">await</span> <span class="fn">loadProducts</span>(); }); <span class="cm">// ทำงานตอนเปิดหน้า</span></pre>
+<div class="compare">🔁 <b>เทียบ PHP:</b> <code>onMounted</code> ทำหน้าที่คล้ายส่วนบนสุดของ <code>index.php</code>
+ที่ยิง SQL ก่อนแสดงหน้า ต่างกันตรงที่ PHP ยิง SQL ตรง ๆ ส่วนนี้ยิงไปที่ API แทน (เพราะแยกหน้าบ้าน/หลังบ้านแล้ว)</div>
+
+<h3>ส่วน &lt;template&gt; — หน้าตา (ใช้ Vuetify)</h3>
+<pre>&lt;v-data-table :headers=<span class="st">"headers"</span> :items=<span class="st">"products"</span>&gt;
+  &lt;template #item.actions=<span class="st">"{ item }"</span>&gt;
+    &lt;v-btn :to=<span class="fn">`/edit-${item.product_id}`</span>&gt;แก้ไข&lt;/v-btn&gt;
+    &lt;v-btn @click=<span class="st">"removeProduct(item.product_id)"</span>&gt;ลบ&lt;/v-btn&gt;
+  &lt;/template&gt;
+&lt;/v-data-table&gt;</pre>
+<div class="compare">🔁 <b>เทียบ PHP:</b> <code>v-data-table</code> ทำหน้าที่แทน <code>&lt;table&gt;</code> + <code>foreach ($products as $row)</code>
+เดิม โดยไม่ต้องเขียนวนลูปเอง Vuetify จัดการให้ (แถมมีแบ่งหน้า เรียงลำดับให้ฟรี) ส่วน <code>@click</code> ทำหน้าที่แทน
+<code>onclick</code> ของ HTML ปกติ</div>
+</div>
+
+<!-- STEP 6: web/pages/edit-[id].vue -->
+<div class="stephead">6) web/pages/edit-[id].vue <small>หน้าแก้ไข</small></div>
+<div class="card">
+<div class="why">💡 <b>ชื่อไฟล์มีความหมาย:</b> Nuxt จะอ่านชื่อไฟล์ <code>edit-[id].vue</code> แล้วสร้างเส้นทางเว็บเป็น
+<code>/edit-3</code>, <code>/edit-7</code> ให้อัตโนมัติ ไม่ต้องตั้งค่าเส้นทางเอง (เทียบเท่า <code>edit.php?product_id=3</code> เดิม
+แต่เขียนรหัสไว้ใน URL โดยตรงแทนการใช้ query string)</div>
+<pre><span class="kw">const</span> id = route.params.id;  <span class="cm">// อ่านรหัสจาก URL เทียบเท่า $_GET['product_id']</span>
+
+<span class="fn">onMounted</span>(<span class="kw">async</span> () => {
+  <span class="kw">const</span> res = <span class="kw">await</span> api.<span class="fn">getProduct</span>(id);  <span class="cm">// ดึงข้อมูลเดิมมาโชว์</span>
+  form.value = res.data;               <span class="cm">// เติมลงฟอร์มอัตโนมัติ</span>
+});
+
+<span class="kw">async function</span> <span class="fn">save</span>() {
+  <span class="kw">await</span> api.<span class="fn">updateProduct</span>(id, form.value); <span class="cm">// PUT ไปบันทึก</span>
+  router.<span class="fn">push</span>(<span class="st">'/'</span>);                       <span class="cm">// กลับหน้าหลัก</span>
+}</pre>
+<div class="compare">🔁 <b>เทียบ PHP:</b> ไฟล์นี้รวม <code>edit.php</code> (ดึงของเดิมมาโชว์) และ <code>update.php</code> (บันทึกทับ)
+ไว้ในไฟล์เดียวกัน เพราะ Vue เป็น "หน้าเดียวทำได้ทั้งแสดงผลและกดบันทึก" ไม่ต้องแยก 2 ไฟล์เหมือน PHP</div>
+</div>
+
+<!-- STEP 7: Docker -->
+<div class="stephead">7) docker-compose.yml <small>ตัวรันทุกอย่างพร้อมกัน</small></div>
+<div class="card">
+<p>ไฟล์นี้สั่งให้ Docker สร้าง 4 กล่อง (container) แยกกัน แล้วเชื่อมต่อถึงกัน:</p>
+<table>
+<tr><th>Service</th><th>มาจาก</th><th>ทำหน้าที่</th></tr>
+<tr><td><code>db</code></td><td>image สำเร็จรูป <code>mysql:8</code></td><td>ฐานข้อมูล</td></tr>
+<tr><td><code>api</code></td><td>build เองจาก <span class="filepath">api/Dockerfile</span></td><td>RESTful API</td></tr>
+<tr><td><code>web</code></td><td>build เองจาก <span class="filepath">web/Dockerfile</span></td><td>หน้าเว็บ</td></tr>
+<tr><td><code>phpmyadmin</code></td><td>image สำเร็จรูป</td><td>ดู/แก้ DB ผ่านหน้าเว็บ (คุ้นเคยจากตอนเรียน PHP)</td></tr>
+</table>
+<div class="danger">⚠️ <b>จุดที่พลาดกันบ่อย:</b> ภายใน Docker แต่ละ service เรียกกันด้วย "ชื่อ service" เช่น <code>api</code> เชื่อม
+<code>db</code> ได้ตรง ๆ แต่ <b>เบราว์เซอร์ของผู้ใช้อยู่นอก Docker</b> ดังนั้น <code>useApi.ts</code> ฝั่งเว็บต้องเรียก
+<code>http://localhost:3001</code> เท่านั้น เรียก <code>http://api:3001</code> ไม่ได้</div>
+<div class="why">💡 <b>สั่งรันทั้งหมด:</b> <code>docker compose up -d</code> คำสั่งเดียว Docker จะสร้างทั้ง 4 กล่องตามลำดับที่ถูกต้อง
+(รอ <code>db</code> พร้อมก่อน ค่อยเริ่ม <code>api</code> และ <code>web</code>) ดูวิธีรันแบบละเอียดใน <span class="filepath">README.md</span></div>
+</div>
+
+<!-- ตารางสรุปเทียบ -->
+<div class="stephead">สรุปคำเทียบ PHP ↔ Node/Nuxt (จำตารางนี้ไว้ใช้ได้เสมอ)</div>
+<div class="card">
+<table>
+<tr><th>เรื่อง</th><th>PHP (เดิม)</th><th>Node/Nuxt (ใหม่)</th></tr>
+<tr><td>เชื่อม DB</td><td><code>new mysqli(...)</code></td><td><code>mysql.createPool(...)</code></td></tr>
+<tr><td>รับค่าจากฟอร์ม</td><td><code>$_POST['name']</code></td><td><code>req.body.name</code></td></tr>
+<tr><td>รับค่าจาก URL</td><td><code>$_GET['id']</code></td><td><code>req.params.id</code></td></tr>
+<tr><td>ส่งผลลัพธ์กลับ</td><td><code>echo</code> (HTML)</td><td><code>res.json()</code> (JSON)</td></tr>
+<tr><td>วนแสดงข้อมูล</td><td><code>foreach</code></td><td><code>v-for</code> / <code>v-data-table</code></td></tr>
+<tr><td>ส่งข้อมูลไปบันทึก</td><td><code>&lt;form action="add.php"&gt;</code></td><td><code>axios.post('/api/products')</code></td></tr>
+<tr><td>เปลี่ยนหน้า</td><td><code>header('location:...')</code></td><td><code>router.push('/')</code></td></tr>
+<tr><td>แต่งหน้าตา</td><td>เขียน CSS เอง</td><td>ใช้ component ของ Vuetify (<code>v-btn</code>, <code>v-card</code>)</td></tr>
+</table>
+</div>
+
+<!-- ลองทำเอง -->
+<div class="stephead" style="background:#5e35b1;">🧪 ลองทำเอง (สำหรับคนอ่านจบแล้วอยากลองมือ)</div>
+<div class="card">
+<p>ไม่ต้องเติมโค้ดจากศูนย์เหมือนตอนเรียน PHP แต่ลองแก้ไฟล์ที่มีอยู่แล้วดู แล้วสังเกตผลลัพธ์:</p>
+<div class="try">🔧 <b>ลองที่ 1 (ง่าย):</b> เปิด <span class="filepath">db/init.sql</span> เพิ่มประเภทสินค้าใหม่ 1 อัน
+ในคำสั่ง <code>INSERT INTO product_category</code> แล้วสั่ง <code>docker compose down -v && docker compose up -d --build</code>
+เพื่อเริ่มฐานข้อมูลใหม่ ดูว่า dropdown ในหน้าเว็บมีตัวเลือกเพิ่มไหม</div>
+<div class="try">🔧 <b>ลองที่ 2 (กลาง):</b> เปิด <span class="filepath">api/server.js</span> เพิ่มเส้นทางใหม่
+<code>GET /api/products/count</code> ที่นับจำนวนสินค้าทั้งหมด แล้วส่งกลับ <code>{ total: ... }</code>
+(ใบ้: ใช้ <code>SELECT COUNT(*) AS total FROM product</code>)</div>
+<div class="try">🔧 <b>ลองที่ 3 (ยาก):</b> เพิ่มคอลัมน์ค้นหาในหน้า <span class="filepath">index.vue</span> — สร้างช่อง
+<code>v-text-field</code> ใหม่ ผูกกับตัวแปร <code>search</code> แล้วส่งเป็น prop <code>search</code> ให้ <code>v-data-table</code>
+(Vuetify มี filter ในตัวให้ใช้ฟรี ไม่ต้องเขียนกรองเอง)</div>
+</div>
+
+</div>
+</body>
+</html>
